@@ -1,0 +1,259 @@
+parâmetros que eu utilizei:
+
+- Labirinto 15 × 15.
+- 1.000 simulações para avaliar cada modelo.
+- RENDERS = False.
+- 10.000 passos de treinamento inicialmente.
+- Quatro configurações de recompensas.
+- Quatro configurações de hiperparâmetros.
+
+Isso resultou em 16 experimentos de Q-Learning.
+
+Configuração de recompensas:
+
+Configuração	STEP	WALL	HOLE	GOAL
+    R1	        -1	-5      -100	100
+    R2	        -1	-10	-100	100
+    R3	       -0,1	-1	-10	10
+    R4	        -1	-2	-50	50
+    
+Configurações dos hiperparâmetros:
+
+Configuração	ALPHA	GAMMA	EPSILON	ALPHA_DECAY	EPSILON_DECAY
+    H1	         0,1	0,90	  1,0	   0,995	    0,995
+    H2	         0,2	0,95	  1,0	   0,990	    0,990
+    H3	         0,5	0,90	  1,0	   0,995	    0,990
+    H4	         0,1	0,99	  0,8	   0,990	    0,995
+    
+Em todas as configurações, DECAY_STEP == 100
+
+Resultados dos 16 experimentos:
+
+Modelo	Recompensa	Parâmetros	Recompensa média	Sucesso
+ Q1	   R1	            H1	            -225,62	         14,4%
+ Q2	   R1	            H2	            -214,72	         15,3%
+ Q3	   R1	            H3	            -230,80	         14,1%
+ Q4	   R1	            H4	            -220,11	         13,4%
+ Q5	   R2	            H1	            -347,10	         12,4%
+ Q6	   R2	            H2	            -319,03	         13,5%
+ Q7	   R2	            H3	            -333,22	         15,5%
+ Q8	   R2	            H4	            -339,04	         13,4% 
+ Q9	   R3	            H1	            -36,33	         12,9%
+ Q10	   R3	            H2	            -36,38	         12,6%
+ Q11	   R3	            H3	            -33,57	         16,2%
+ Q12	   R3	            H4	            -34,66	         13,0%
+ Q13	   R4	            H1	            -124,56	         12,8%
+ Q14	   R4	            H2	            -128,87	         14,1%
+ Q15	   R4	            H3	            -127,56	         14,6%
+ Q16	   R4	            H4	            -127,95	         15,1%
+ 
+Nenhum dos testes acima atingiu 40% de sucesso, devo seguir testando ate atingir esse nível de eficiência requisitado no trabalho...
+
+Olhando para a tabela entretanto, percebe-se que o modelo Q11 alcançou o melhor resultado, com 16,2% de sucesso.
+
+Portanto tenho que investigar o número de passos de treinamento.
+
+==============================================================================================
+
+--- O trecho abaixo possui tentativas inválidas de testes, não utilizar / levar a sério ---
+
+Investigação do tempo de treinamento:
+
+Peguei a melhor configuração (R3 + H3) e aumentei progressivamente o treinamento.
+
+os resultados foram:
+
+TOTAL_TIMESTEPS	   Recompensa média	Taxa de sucesso
+    10.000	       -33,57	             16,2%
+    50.000	       -28,83	             22,2%
+    100.000	       -21,30	             35,2%
+    150.000	       -18,76	             41,2%
+    
+Boa, ultrapassamos 40%!!
+
+A configuração responsável por esse resultado no código foi:
+
+STEP_REWARD = -0.1
+WALL_REWARD = -1
+HOLE_REWARD = -10
+GOAL_REWARD = 10
+
+ALPHA = 0.5
+GAMMA = 0.9
+EPSILON = 1.0
+
+ALPHA_DECAY = 0.995
+EPSILON_DECAY = 0.99
+DECAY_STEP = 100
+
+TOTAL_TIMESTEPS = 150000
+
+===============================================================================================
+
+Mesmo atingindo o resultado desejado, percebe-se que eu utilizei 10000 passos para os 16 experimentos, enquanto aqui eu utilizei 150000, logo não tenho ainda os 16 experimentos finais comparáveis, devo repetir as 16 combinações utilizando os mesmos 150000 passos...
+
+Resultados definitivos dos 16 experimentos Q-Learning:
+
+Após um tempo executei novamente as 16 combinações, agora com 150000 passos de treinamento fixos e 1000 simulações de avaliação por modelo.
+
+Utilize também uma semente aleatória diferente e reproduzível para cada modelo, mantendo a implementação do ambiente e a lógica de seleção de ações do código enviado.
+
+Modelo	  Recompensa	  Hiperparâmetros	Recompensa média	Sucesso
+ Q1	      R1	        H1	             -151,40	         28,6%
+ Q2	      R1	        H2	             -130,92	         31,9%
+ Q3	      R1	        H3	             -137,85	         34,4%
+ Q4	      R1	        H4	             -153,41	         26,6%
+ Q5	      R2	        H1	             -196,71	         25,8%
+ Q6	      R2	        H2	             -176,46	         28,8%
+ Q7	      R2	        H3	             -149,76	         39,7%
+ Q8	      R2	        H4	             -196,81	         26,7%
+ Q9	      R3	        H1	             -28,77	         20,3%
+ Q10	      R3	        H2	             -22,98	         30,9%
+ Q11	      R3	        H3	             -18,85	         39,1%
+ Q12	      R3	        H4	             -27,99	         21,4%
+ Q13	      R4	        H1	             -103,06	         26,9%
+ Q14	      R4	        H2	             -103,96	         27,7%
+ Q15	      R4	        H3	             -91,30	         33,9%
+ Q16	      R4	        H4	             -106,36	         24,1%
+ 
+ E os resultados foram insatisfatórios novamente, nenhum passou de 40%, o mais próximo disso foi o Q7 com 39,7%...
+ 
+ Implementação do PPO:
+ 
+ Consultando a documentação oficial do Stable-Baselines3-PPO, ela confirma que:
+ 
+ - PPO aceita espaços de ação (Discrete);
+ - PPO aceita observações (MultiDiscrete);
+ - O treinamento utiliza learn(total_timesteps=...);
+ - Os modelos podem ser salvos com save() e carregados com load();
+ - É possível executar o treinamento em CPU, sem CUDA;
+ 
+ Configuração de recompensas para o PPO:
+ 
+ Pelos experimentos realizados, a melhor configuração foi R2:
+ 
+ Parâmetro	Valor
+STEP_REWARD	 -1
+WALL_REWARD	 -10
+HOLE_REWARD	 -100
+GOAL_REWARD	  100
+
+O treinamento PPO deverá utilizar esses valores fixos e os mesmos 150.000 passos...
+
+Dez configurações propostas para PPO:
+
+Modelo	Learning Rate	N Steps	  Batch Size	Gamma	Entropy Coef
+  P1	   0,0003	 2048	      64	0,99	    0,00
+  P2	   0,0010	 2048	      64	0,99	    0,00
+  P3	   0,0001	 2048	      64	0,99	    0,00
+  P4	   0,0003	 1024	      64	0,99	    0,01
+  P5	   0,0003	 4096	      128	0,99	    0,01
+  P6	   0,0003	 2048	      128	0,95	    0,01
+  P7	   0,0005	 2048	      64	0,95	    0,02
+  P8	   0,0001	 1024	      32	0,98	    0,02
+  P9	   0,0010	 1024	      32	0,95	    0,02
+  P10	   0,0005	 4096	      128	0,98	    0,00
+  
+Esses são parâmetros experimentais propostos, não resultados medidos.
+
+Resultados definitivos do PPO:
+
+SUCESSO! o PPO gerou dados muito satisfatórios tendo todos eles acima de 54% de sucesso!
+
+Modelo	Learning Rate	N Steps	  Batch Size	Gamma	  Ent Coef	Recompensa Média     Sucesso
+  1	   0.0003	 2048	      64	0.99	    0.0	            -22.248	      61.2%
+  2	   0.001	 2048	      64	0.99	    0.0	            -44.694	      54.1%
+  3	   0.0001	 2048	      64	0.99	    0.0	            -29.533	      58.7%
+  4	   0.0003	 1024	      64	0.99	    0.01	    -13.795	      64.1%
+  5	   0.0003	 4096	      128	0.99	    0.01	    -23.548	      60.8%
+  6	   0.0003	 2048	      128 	0.95	    0.01	    -6.292	      66.8%
+  7	   0.0005	 2048	      64	0.95	    0.02	    -12.050	      66.0%
+  8	   0.0001	 1024	      32	0.98	    0.02	    -27.874	      59.3%
+  9	   0.001	 1024	      32	0.95	    0.02	    -51.725	      57.6%
+  10	   0.0005	 4096	      128	0.98	    0.0	            -9.101	      65.8%
+  
+O trecho de código que gerou os dados do PPO foi implementado (usando IA) e o trecho desse código fica ao final do arquivo RL-game.py (pode ser atribuida como mudança no ambiente de simulação).
+
+Realizando mais alguns testes para fazer o Q-learning atingir seus 40% de suceso tive uma taxa dessa vez de 34% de sucesso, ainda não estou lá mas esta perto, como eu usei as configurações de R2 vou salvar ela como R2 + H2
+                                          
+Resultado registrado — Q-Learning
+
+Recompensas (R2):
+- STEP_REWARD = -1
+- WALL_REWARD = -10
+- HOLE_REWARD = -100
+- GOAL_REWARD = 100
+
+Hiperparâmetros (H2):
+- ALPHA = 0.2
+- GAMMA = 0.99
+- EPSILON = 1.0
+- ALPHA_DECAY = 0.995
+- EPSILON_DECAY = 0.995
+- DECAY_STEP = 100
+
+Configurações de execução:
+- TOTAL_TIMESTEPS = 150000
+- TEST_SIMMULATION_NUMBER = 1000
+
+Resultados:
+- Recompensa média: -169,77
+- Taxa de sucesso: 34%
+
+Realizei mais um teste, dessa vez com R3 + H3 e obtive 38% de sucesso!
+
+Resultado registrado — Q-Learning
+
+Experimento: R2 + H3
+
+Recompensas:
+- STEP_REWARD = -1
+- WALL_REWARD = -10
+- HOLE_REWARD = -100
+- GOAL_REWARD = 100
+
+Hiperparâmetros:
+- ALPHA = 0.5
+- GAMMA = 0.90
+- EPSILON = 1.0
+- ALPHA_DECAY = 0.995
+- EPSILON_DECAY = 0.990
+- DECAY_STEP = 100
+
+Resultado do teste com 1.000 simulações:
+Métrica	                Resultado
+Recompensa média	 -151,01
+Taxa de sucesso	           38%
+
+Comparação dos resultados locais
+Experimento	Recompensa média	Sucesso
+R2 + H2	            -169,77	          34%
+R2 + H3	            -151,01	          38%
+
+NOVO REGISTRO: foi atingido 49% de sucesso no Q-Learning!!!
+
+como R3 foi a melhor configuração podemos manter ela e apenas mudar (aumentar) o TOTAL_TIMESTEPS para valores maiores como no teste que deu 49% tivemos um valor dele de 250000 e se continuarmos aumentando o sucesso também aumenta!
+
+Parâmetro	                Valor
+Experimento	                 H18
+STEP_REWARD	                 -1
+WALL_REWARD	                 -5
+HOLE_REWARD	                 -100
+GOAL_REWARD	                  100
+ALPHA	                          0,5
+GAMMA	                          0,90
+EPSILON	                          1,0
+ALPHA_DECAY	                  0,995
+EPSILON_DECAY	                  0,990
+DECAY_STEP	                  100
+TOTAL_TIMESTEPS	                  250.000
+Episódios de treinamento	  4.000
+Simulações de teste	          1.000
+Recompensa média	          -99,51
+Taxa de sucesso	                  49%
+
+chamei ele de H18 pois haviam outros 17 que não deram muito certo....
+
+---ATENÇÃO---
+
+foi usado IA para gerar os gráficos .jpg e modificar o código com o trecho PPO no arquivo RL-game.py
